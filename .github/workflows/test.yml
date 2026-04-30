@@ -1,0 +1,47 @@
+name: Cucumber BDD Tests
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Java 11
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '11'
+
+      - name: Install Chrome
+        uses: browser-actions/setup-chrome@v1
+
+      - name: Run smoke tests on PR
+        if: github.event_name == 'pull_request'
+        run: mvn clean test -Dheadless=true -Dcucumber.filter.tags="@smoke"
+        env:
+          CI: true
+
+      - name: Run all scenarios on push
+        if: github.event_name == 'push'
+        run: mvn clean test -Dheadless=true
+        env:
+          CI: true
+
+      - name: Upload Cucumber HTML report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cucumber-bdd-report
+          path: target/cucumber-reports/
+          retention-days: 14
